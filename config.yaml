@@ -1,0 +1,39 @@
+# Conversor PDF para Markdown - Configuração v2.0
+# Ajuste thresholds conforme necessário para seu corpus de PDFs
+
+# Thresholds de detecção estrutural
+header_footer_frequency_threshold: 0.70 # 70% de páginas para classificar como estrutural
+cover_char_threshold: 500 # < 500 chars = provável capa
+ocr_trigger_threshold: 100 # < 100 chars/página = provável scan necessitando OCR
+
+# Detecção de headings
+heading_min_words: 3 # Mínimo de palavras para heading
+heading_max_words: 12 # Máximo de palavras para heading
+heading_title_case_threshold: 0.7 # 70% palavras capitalizadas
+
+# Detecção de código
+code_indent_threshold: 4 # Espaços mínimos para considerar código
+fence_code_blocks: true # Envolver código em ```python```
+
+# Configurações de limpeza
+remove_multiple_blank_lines: true
+normalize_whitespace: true
+fix_concatenated_sentences: true # Corrigir "texto.Próxima" → "texto. Próxima"
+
+# ========== CHUNKING PARA RAG (Onda 2) ==========
+chunking:
+  enabled: false # Habilitar via GUI ou CLI --enable-chunking
+  target_chunk_size: 1800 # Tamanho ideal de chunk em caracteres
+  min_chunk_size: 1000 # Abaixo disso, chunk é fundido com adjacente
+  max_chunk_size: 2500 # Limite absoluto (só excedido para código)
+  overlap_percentage: 0.10 # 10% duplicado entre chunks adjacentes
+  preserve_code_blocks: true # Nunca quebrar blocos de código
+  extract_topics: true # Extrair palavras-chave por frequência
+  generate_index: true # Criar index.json com metadados
+
+# Paths (relativos ao diretório do projeto)
+output_directory: "./output"
+logs_directory: "./logs"
+
+# Logging
+log_level: "INFO" # DEBUG, INFO, WARNING, ERROR
