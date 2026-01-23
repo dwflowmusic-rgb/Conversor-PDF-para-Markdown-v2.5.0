@@ -100,6 +100,8 @@ class IntelligentChunker:
         self._page_marker_pattern = re.compile(r'<!--\s*PAGE\s+(\d+)\s*-->')
         self._heading_pattern = re.compile(r'^(#{2,3})\s+(.+)$', re.MULTILINE)
         self._sentence_end_pattern = re.compile(r'([.!?])\s+(?=[A-Z])')
+        self._overlap_removal_pattern = re.compile(r'<!-- OVERLAP_START -->.*?<!-- OVERLAP_END -->\n*', re.DOTALL)
+        self._sentence_split_pattern = re.compile(r'(?<=[.!?])\s+')
     
     def chunk_markdown_file(
         self, 
@@ -517,10 +519,10 @@ class IntelligentChunker:
     def _extract_overlap_sentences(self, content: str, target_chars: int) -> str:
         """Extrai últimas N sentenças para overlap."""
         # Remover overlap existente se houver
-        content = re.sub(r'<!-- OVERLAP_START -->.*?<!-- OVERLAP_END -->\n*', '', content, flags=re.DOTALL)
+        content = self._overlap_removal_pattern.sub('', content)
         
         # Dividir em sentenças
-        sentences = re.split(r'(?<=[.!?])\s+', content)
+        sentences = self._sentence_split_pattern.split(content)
         
         if not sentences:
             return ''
