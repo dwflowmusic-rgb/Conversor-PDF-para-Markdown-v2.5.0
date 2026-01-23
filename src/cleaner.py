@@ -25,6 +25,12 @@ class StructuralCleaner:
     com whitelist para preservar padrões legítimos que podem repetir.
     """
     
+    # Pre-compiled regexes for optimization
+    REGEX_SENTENCA_CONCATENADA = re.compile(r'([a-z])\.([A-Z])')
+    REGEX_PALAVRA_CONCATENADA = re.compile(r'([a-z])([A-Z][a-z]{2,})')
+    REGEX_NUMERO_LETRA = re.compile(r'(\d)([a-zA-Z])')
+    REGEX_LETRA_NUMERO = re.compile(r'([a-zA-Z])(\d)')
+
     # Whitelist de padrões legítimos que NUNCA devem ser removidos
     WHITELIST_PATTERNS = [
         r'chapter\s+\d+',      # "Chapter 1", "Chapter 2"
@@ -72,6 +78,18 @@ class StructuralCleaner:
         # Etapa 1: Detectar padrões estruturais
         padroes_estruturais = self._detectar_padroes_estruturais(dados_paginas)
         logger.debug(f"Detectados {len(padroes_estruturais)} padrões estruturais")
+
+        # Compilar padrões para performance
+        regexes_compilados = []
+        for padrao in padroes_estruturais:
+            padrao_escapado = re.escape(padrao)
+            padrao_regex = padrao_escapado.replace('NUM', r'\d+')
+            padrao_regex = padrao_regex.replace('SECTION', r'\d+\.\d+(\.\d+)?')
+
+            try:
+                regexes_compilados.append(re.compile(padrao_regex, flags=re.MULTILINE))
+            except re.error:
+                continue
         
         # Etapa 2: Identificar capas
         paginas_capa = self._detectar_paginas_capa(dados_paginas)
@@ -98,7 +116,7 @@ class StructuralCleaner:
                 continue
             
             # Remover padrões estruturais
-            texto_limpo = self._remover_padroes(texto_original, padroes_estruturais)
+            texto_limpo = self._remover_padroes(texto_original, regexes_compilados)
             
             # Normalizar espaçamento
             texto_limpo = self._normalizar_espacamento(texto_limpo)
@@ -212,17 +230,10 @@ class StructuralCleaner:
         
         return paginas_capa
     
-    def _remover_padroes(self, texto: str, padroes: Set[str]) -> str:
-        """Remove padrões estruturais do texto."""
-        for padrao in padroes:
-            padrao_escapado = re.escape(padrao)
-            padrao_regex = padrao_escapado.replace('NUM', r'\d+')
-            padrao_regex = padrao_regex.replace('SECTION', r'\d+\.\d+(\.\d+)?')
-            
-            try:
-                texto = re.sub(padrao_regex, '', texto, flags=re.MULTILINE)
-            except re.error:
-                continue
+    def _remover_padroes(self, texto: str, padroes_compilados: List[re.Pattern]) -> str:
+        """Remove padrões estruturais do texto usando regexes pré-compilados."""
+        for padrao_regex in padroes_compilados:
+            texto = padrao_regex.sub('', texto)
         
         return texto
     
@@ -239,14 +250,14 @@ class StructuralCleaner:
         texto = texto.replace('\t', '    ')
         
         # Separar sentenças concatenadas (padrão lowercase.Uppercase)
-        texto = re.sub(r'([a-z])\.([A-Z])', r'\1. \2', texto)
+        texto = self.REGEX_SENTENCA_CONCATENADA.sub(r'\1. \2', texto)
         
         # Separar palavras concatenadas (padrão lowercaseUppercase)
-        texto = re.sub(r'([a-z])([A-Z][a-z]{2,})', r'\1 \2', texto)
+        texto = self.REGEX_PALAVRA_CONCATENADA.sub(r'\1 \2', texto)
         
         # Corrigir números colados em palavras
-        texto = re.sub(r'(\d)([a-zA-Z])', r'\1 \2', texto)
-        texto = re.sub(r'([a-zA-Z])(\d)', r'\1 \2', texto)
+        texto = self.REGEX_NUMERO_LETRA.sub(r'\1 \2', texto)
+        texto = self.REGEX_LETRA_NUMERO.sub(r'\1 \2', texto)
         
         # Processar linhas
         linhas = [linha.rstrip() for linha in texto.split('\n')]
